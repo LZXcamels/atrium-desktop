@@ -60,6 +60,7 @@ struct BarScene {
     std::wstring imeGlyph, imePrevGlyph;
     std::shared_ptr<const MusicFeed> music; // the now-playing bars' level (Bar::SetMusic); null without the entry
     double imeMs = 0;
+    std::vector<float> groupDividers; // centres of visible app-group gaps
     float separatorX = -1;     // < 0: none
     D2D1_RECT_F clock{};       // empty: no clock
     float timePx = 0, datePx = 0;

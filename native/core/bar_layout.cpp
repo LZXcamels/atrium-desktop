@@ -4,6 +4,7 @@
 #include "bar_entries.h"
 
 #include "clock.h"
+#include "group_dividers.h"
 #include "render/ui_font.h"
 
 #include <shellscalingapi.h>
@@ -432,6 +433,13 @@ void Bar::BuildLayoutScene(const RelayoutTarget& target, const LayoutMetrics& m)
         if (auto b = bounces_.find(t.key); b != bounces_.end())
             it.bounceMs = b->second;
         ResolveTaskIcon(t, iconPx, keep, it);
+        if (!dragging_) {
+            // A hidden first running app is represented by the overflow button.
+            const bool nextRunning = t.pinned && i + 1 < int(items_.size()) && !items_[size_t(i + 1)].pinned;
+            const auto query = GroupDividers::Get().query;
+            if (nextRunning || (query && query(t.key.c_str(), t.pinned ? t.name.c_str() : nullptr)))
+                scene.groupDividers.push_back(it.plate.right + float(m.gap) / 2);
+        }
         scene.items.push_back(std::move(it));
         int hl = appsLeft + k * m.pitch - m.gap / 2;
         int hr = appsLeft + k * m.pitch + m.plate + (m.gap - m.gap / 2);

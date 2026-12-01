@@ -29,6 +29,7 @@ struct AppMenuExtra {
     std::function<void()> run;
     bool separatorBefore = false;
     bool keepOpen = false;
+    bool disabled = false;
 };
 
 // Where the menu goes relative to the point it opens at (screen px): below,

@@ -20,6 +20,16 @@ endif()
 
 add_subdirectory(core)
 
+add_library(atrium_group_dividers MODULE plugins/GroupDividers/group_dividers.cpp)
+target_link_libraries(atrium_group_dividers PRIVATE advapi32)
+target_compile_definitions(atrium_group_dividers PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+set_target_properties(atrium_group_dividers PROPERTIES OUTPUT_NAME "Atrium.GroupDividers"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/Plugins"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/Plugins")
+add_custom_command(TARGET atrium_group_dividers POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/plugins/GroupDividers/GroupDividers.txt"
+        "$<TARGET_FILE_DIR:atrium_group_dividers>/GroupDividers.txt" VERBATIM)
+
 option(ATRIUM_BUILD_TESTS "Build native regression checks" OFF)
 if(ATRIUM_BUILD_TESTS)
     enable_testing()

@@ -508,6 +508,18 @@ void BarPainter::DrawContent(ID2D1DeviceContext2* d2d, const BarScene& scene, In
     d2d->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     d2d->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE); // premultiplied target: no ClearType
 
+    const EdgeFrame frame = BarFrameFor(scene);
+    auto divider = [&](float centre, D2D1_COLOR_F color, float opacity) {
+        color.a = opacity;
+        brush->SetColor(color);
+        const float mid = (scene.bar.top + scene.bar.bottom) / 2;
+        const float halfHeight = (scene.bar.bottom - scene.bar.top) * 0.23f;
+        const float x = MapX(centre);
+        d2d->FillRectangle(frame.ToArea(D2D1::RectF(x - 0.5f * s, mid - halfHeight, x + 0.5f * s, mid + halfHeight)), brush.get());
+    };
+    for (float centre : scene.groupDividers)
+        divider(centre, ink, 0.48f);
+
     usedBitmaps_.clear();
     for (const auto& it : scene.extras) { // the right group follows the clock's ink, the others the apps'
         bool right = it.key == L"#notify" || it.key == L"#tray" || it.key == L"#status" || it.key == L"#ime" || it.key == L"#desktop" || it.key == L"#music" ||
@@ -527,14 +539,8 @@ void BarPainter::DrawContent(ID2D1DeviceContext2* d2d, const BarScene& scene, In
     for (auto it = bitmaps_.begin(); it != bitmaps_.end();)
         it = std::ranges::find(usedBitmaps_, it->first) != usedBitmaps_.end() ? std::next(it) : bitmaps_.erase(it);
 
-    const EdgeFrame frame = BarFrameFor(scene);
-    if (sepX_ >= 0) {
-        D2D1_COLOR_F c = inkFor(darkText);
-        c.a = 0.30f + (0.18f - 0.30f) * darkText;
-        brush->SetColor(c);
-        float h = (scene.bar.bottom - scene.bar.top) * 0.46f, mid = (scene.bar.top + scene.bar.bottom) / 2, x = MapX(sepX_);
-        d2d->FillRectangle(frame.ToArea(D2D1::RectF(x - 0.5f * s, mid - h / 2, x + 0.5f * s, mid + h / 2)), brush.get());
-    }
+    if (sepX_ >= 0)
+        divider(sepX_, inkFor(darkText), 0.30f + (0.18f - 0.30f) * darkText);
 
     if (scene.clock.right > scene.clock.left) {
         const Motion& m = motion_[L"#clock"];

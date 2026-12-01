@@ -433,6 +433,7 @@ AppMenuEnv MenuEnv()
         SetBarModule,
         SetWidgetsModule,
         SetStageManager,
+        [] { ForBars([](Bar& bar) { bar.Relayout(); }); },
     };
 }
 

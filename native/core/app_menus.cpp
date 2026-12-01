@@ -1,6 +1,7 @@
 #include "app_menus.h"
 
 #include "bar_edge.h"
+#include "group_dividers.h"
 #include "desktop_helpers.h"
 #include "host_messages.h"
 #include "localization.h"
@@ -360,7 +361,7 @@ void ShowAppMenu(const AppMenuEnv& env, const AppMenuTarget& target, POINT pt, M
     for (size_t i = 0; i < extras.size(); ++i) {
         if (extras[i].separatorBefore)
             entries.push_back({});
-        entries.push_back({extras[i].label, kCmdExtra + int(i)});
+        entries.push_back({extras[i].label, kCmdExtra + int(i), false, extras[i].disabled});
     }
     if (!target.windows.empty())
         entries.push_back({target.windows.size() > 1 ? Tr(L"Close All Windows") : Tr(L"Close Window"), CmdClose});
@@ -386,8 +387,24 @@ void ShowTaskItemMenu(const AppMenuEnv& env, const std::wstring& key, POINT pt)
 {
     const std::vector<TaskItem> items = env.activeBar().Items();
     auto it = std::ranges::find_if(items, [&](const TaskItem& t) { return t.key == key; });
-    if (it != items.end())
-        ShowAppMenu(env, MenuTargetOf(*env.tasks, *it), pt, BarMenuPlace(env.activeBar(), true));
+    if (it == items.end())
+        return;
+    std::vector<AppMenuExtra> extras;
+    const auto& dividers = GroupDividers::Get();
+    const auto next = std::next(it);
+    if (it->pinned && next != items.end() && !next->pinned) {
+        extras.push_back({Tr(L"Automatic divider for unpinned apps"), {}, false, false, true});
+    } else if (dividers.set) {
+        const bool add = !dividers.query(key.c_str(), it->pinned ? it->name.c_str() : nullptr);
+        extras.push_back({Tr(add ? L"Add divider after this app" : L"Remove divider after this app"),
+                          [env, key, pinned = it->pinned, name = it->name, add] {
+                              if (GroupDividers::Get().set(key.c_str(), pinned ? name.c_str() : nullptr, add))
+                                  env.refreshDividers();
+                              else
+                                  MessageBoxW(env.host, Tr(L"Could not save the divider."), L"Atrium", MB_OK | MB_ICONERROR);
+                          }});
+    }
+    ShowAppMenu(env, MenuTargetOf(*env.tasks, *it), pt, BarMenuPlace(env.activeBar(), true), nullptr, std::move(extras));
 }
 
 void ShowCatalogAppMenu(const AppMenuEnv& env, const CatalogApp& app, POINT pt, std::function<void(bool)> done, std::vector<AppMenuExtra> extras)
@@ -422,6 +439,8 @@ void ShowOverflowAppsMenu(const AppMenuEnv& env, const std::vector<std::wstring>
     for (size_t i = 0; i < keys.size(); ++i) {
         auto it = std::ranges::find_if(items, [&](const TaskItem& t) { return t.key == keys[i]; });
         std::wstring name = it != items.end() ? it->name : keys[i];
+        if (it != items.end() && it != items.begin() && !it->pinned && std::prev(it)->pinned && !entries.empty())
+            entries.push_back({});
         if (it != items.end() && !it->windows.empty())
             name += it->windows.size() > 1 ? L"  \u00B7 " + std::to_wstring(it->windows.size()) : L"  \u00B7";
         entries.push_back({name, int(1000 + i), false, false, false, env.tasks->Icon(keys[i], px)});

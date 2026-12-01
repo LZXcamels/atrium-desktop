@@ -88,6 +88,10 @@ try {
 
     $exe = if ($Ninja) { Join-Path $buildDirectory 'Atrium.exe' } else { Join-Path "$buildDirectory/$Configuration" 'Atrium.exe' }
     Copy-Item $exe $dist
+    $pluginSource = Join-Path $buildDirectory "$Configuration/Plugins"
+    $pluginDist = New-Item -Path (Join-Path $dist 'Plugins') -ItemType Directory -Force
+    Copy-Item (Join-Path $pluginSource 'Atrium.GroupDividers.dll') $pluginDist
+    Copy-Item (Join-Path $root 'native/plugins/GroupDividers/GroupDividers.txt') $pluginDist
     if ($Development) {
         Set-Content -LiteralPath (Join-Path $dist 'development.txt') -Value 'Development distribution: does not register or change Windows startup.'
     }
